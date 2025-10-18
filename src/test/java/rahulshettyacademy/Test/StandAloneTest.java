@@ -1,0 +1,90 @@
+package rahulshettyacademy.Test;
+
+import java.time.Duration;
+import java.util.List;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.interactions.Actions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.testng.Assert;
+
+import io.github.bonigarcia.wdm.WebDriverManager;
+import rahulshettyacademy.pageobjects.LandingPage;
+
+public class StandAloneTest {
+
+	public static void main(String[] args) throws InterruptedException {
+		
+		String productName = "ZARA COAT 3";
+		System.setProperty("webdriver.chrome.driver", "C:\\Users\\Dashan K N\\eclipse-workspace\\Introduction\\src\\Resources\\chromedriver.exe");
+		ChromeOptions options = new ChromeOptions();
+        options.addArguments("--remote-allow-origins=*");
+        options.setExperimentalOption("w3c", true); 
+        WebDriver driver = new ChromeDriver(options);
+        driver.manage().window().maximize();
+    
+		
+//		WebDriverManager.chromedriver().setup();
+//		WebDriver driver = new ChromeDriver();
+//		driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+		driver.get("https://rahulshettyacademy.com/client");
+		LandingPage landingPage = new LandingPage(driver);
+		driver.findElement(By.id("userEmail")).sendKeys("darshakngowda21@gmail.com");
+		driver.findElement(By.id("userPassword")).sendKeys("D210796arshank");
+		driver.findElement(By.id("login")).click();
+		Thread.sleep(3000);
+		WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));
+	//	wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".mb-3")));
+
+		List<WebElement> products = driver.findElements(By.cssSelector(".mb-3"));
+		
+		WebElement prod = products.stream().filter(product -> product.findElement(By.cssSelector("b")).getText().equals("ZARA COAT 3")).findFirst().orElseThrow(() -> new RuntimeException("Product not found: ZARA COAT 3"));
+         prod.findElement(By.cssSelector(".card-body button:last-of-type")).click();
+
+		
+		wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#toast-container")));
+		wait.until(ExpectedConditions.invisibilityOf(driver.findElement(By.cssSelector(".ng-animating"))));
+		driver.findElement(By.cssSelector(".btn.btn-custom[routerlink='/dashboard/cart']")).click(); 
+		wait.until(ExpectedConditions.visibilityOfAllElementsLocatedBy(By.cssSelector(".cartSection h3")));
+		List<WebElement> cartProducts = driver.findElements(By.cssSelector(".cartSection h3"));
+		Boolean match = cartProducts.stream().anyMatch(cartProduct -> cartProduct.getText().equalsIgnoreCase(productName.trim()));
+		Assert.assertTrue(match, "Product not found in cart: " + productName);
+		Thread.sleep(3000);
+		WebElement checkoutButton = driver.findElement(By.xpath("//button[normalize-space()='Checkout']"));
+		((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView(true);", checkoutButton);
+		Thread.sleep(2000);
+		checkoutButton.click();
+	//	driver.findElement(By.xpath("//button[normalize-space()='Checkout']")).click();
+		Actions a = new Actions(driver);
+		a.sendKeys(driver.findElement(By.cssSelector("input[placeholder='Select Country']")), "india").build().perform();
+		wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".ta-results")));
+		Thread.sleep(2000);
+		driver.findElement(By.xpath("//body//app-root//button[2]")).click();
+		Thread.sleep(4000);
+		WebElement placeOrder = driver.findElement(By.xpath("//a[normalize-space()='Place Order']"));
+		((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView(true);", placeOrder);
+		Thread.sleep(500);  // small pause to ensure scroll finishes
+		placeOrder.click();
+		Thread.sleep(4000);
+	//	driver.findElement(By.xpath("//a[normalize-space()='Place Order']")).click();
+		String confirmMessage = driver.findElement(By.cssSelector(".hero-primary")).getText();
+		Assert.assertTrue(confirmMessage.equalsIgnoreCase("Thankyou for the order."));
+		driver.close();
+		
+		
+		
+
+		
+		
+
+	}
+}
+
+
+
